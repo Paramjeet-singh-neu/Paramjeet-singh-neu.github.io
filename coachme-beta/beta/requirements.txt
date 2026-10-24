@@ -1,0 +1,8 @@
+# Pinned below 1.3 because coach_check calls client.analyze(video_id=..., prompt=...).
+# Twelve Labs SDK 1.3 dropped video_id. The pipeline still falls back for 1.3,
+# but the FiftyOne plugin and demo.py keep working on this range.
+twelvelabs>=1.2.0,<1.3
+numpy
+python-dotenv
+flask>=3.0
+gunicorn>=22.0

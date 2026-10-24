@@ -1,0 +1,25 @@
+# Athlete beta. The Twelve Labs key stays in the Render dashboard, not in git.
+services:
+  - type: web
+    name: coachme-athlete-beta
+    runtime: docker
+    dockerfilePath: ./beta/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: TWELVELABS_API_KEY
+        sync: false
+      - key: INVITE_CODES
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: COACHME_REFS_DIR
+        value: /data/references
+      - key: COACHME_DATA_DIR
+        value: /data
+    disk:
+      name: coachme-data
+      mountPath: /data
+      sizeGB: 2
