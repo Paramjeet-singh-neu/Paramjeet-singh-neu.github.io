@@ -294,8 +294,19 @@ def create_app(config: dict | None = None) -> Flask:
 
     @app.get("/health")
     def health():
-        cache = _library_cache(app)
         status = app.config["INDEX_STATUS"]
+        try:
+            cache = _library_cache(app)
+        except Exception:
+            log.exception("Health could not read the reference library")
+            return jsonify(
+                status="ok",
+                service="CoachMe Athlete Beta",
+                references=0,
+                index_status="error",
+                ready=False,
+                detail="The reference library could not be read. Run supabase/schema.sql and check the service role key.",
+            )
         return jsonify(
             status="ok",
             service="CoachMe Athlete Beta",

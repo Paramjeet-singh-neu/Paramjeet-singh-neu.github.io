@@ -277,6 +277,18 @@ class SupabaseStore:
             return payload
         return b""
 
+    def publish_reference_files(self, refs_dir) -> list[str]:
+        """Upload local reference clips into the private references bucket."""
+        from beta.pipeline import list_reference_videos
+
+        uploaded = []
+        for path in list_reference_videos(refs_dir):
+            file = Path(path)
+            content_type = "video/quicktime" if file.suffix.lower() == ".mov" else "video/mp4"
+            self.upload_object("references", file.name, file.read_bytes(), content_type)
+            uploaded.append(file.name)
+        return uploaded
+
     def materialize_references(self, dest) -> int:
         root = Path(dest)
         root.mkdir(parents=True, exist_ok=True)

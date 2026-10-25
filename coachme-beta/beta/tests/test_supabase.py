@@ -149,6 +149,15 @@ class SupabaseStoreTests(unittest.TestCase):
         self.assertEqual(loaded["index_id"], "idx")
         self.assertEqual([item["sha256"] for item in loaded["references"]], ["abc"])
 
+    def test_publish_reference_files_uploads_videos_only(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "jab_reference.mp4").write_bytes(b"jab")
+            (root / "notes.txt").write_bytes(b"skip")
+            uploaded = self.store.publish_reference_files(root)
+        self.assertEqual(uploaded, ["jab_reference.mp4"])
+        self.assertEqual(self.transport.buckets["references"]["jab_reference.mp4"], b"jab")
+
     def test_storage_round_trip_and_errors_hide_the_key(self):
         self.transport.buckets["references"]["pro jab.mp4"] = b"frames"
         with TemporaryDirectory() as tmp:

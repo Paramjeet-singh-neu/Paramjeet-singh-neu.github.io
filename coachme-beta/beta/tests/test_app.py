@@ -141,6 +141,33 @@ class AppTests(unittest.TestCase):
         with self.client.get("/static/beta.css") as css:
             self.assertEqual(css.status_code, 200)
         self.assertEqual(self.client.get("/health").status_code, 200)
+
+    def test_health_stays_up_when_supabase_cannot_be_read(self):
+        class BrokenLibrary:
+            def load_reference_cache(self):
+                raise RuntimeError("relation public.reference_embeddings does not exist")
+
+            def materialize_references(self, dest):
+                return 0
+
+        app = create_app(
+            {
+                "testing": True,
+                "secret": "test-secret",
+                "data_dir": self.data / "broken",
+                "cache_path": self.data / "missing-cache.json",
+                "upload_dir": self.data / "broken-uploads",
+                "inline_jobs": True,
+                "index_on_startup": False,
+                "supabase": BrokenLibrary(),
+            }
+        )
+        health = app.test_client().get("/health")
+        self.assertEqual(health.status_code, 200)
+        body = health.get_json()
+        self.assertFalse(body["ready"])
+        self.assertEqual(body["index_status"], "error")
+        self.assertIn("schema.sql", body["detail"])
         bad = self.client.post("/api/invite", json={"code": "nope"})
         self.assertEqual(bad.status_code, 401)
         self.assertEqual(self.client.post("/api/analyze", data={"focus": "jab"}).status_code, 401)
