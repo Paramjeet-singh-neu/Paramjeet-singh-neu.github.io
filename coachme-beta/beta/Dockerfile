@@ -17,4 +17,4 @@ ENV PYTHONUNBUFFERED=1 \
     COACHME_REFS_DIR=/data/references
 
 EXPOSE 8080
-CMD ["gunicorn", "-w", "1", "--timeout", "120", "-b", "0.0.0.0:8080", "beta.wsgi:app"]
+CMD gunicorn -w 1 --timeout 120 -b 0.0.0.0:${PORT:-8080} beta.wsgi:app

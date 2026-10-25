@@ -1,10 +1,12 @@
-# Athlete beta. The Twelve Labs key stays in the Render dashboard, not in git.
+# Same blueprint as /render.yaml. Render looks at the repository root by default.
+# Paths below are relative to the repository root.
 services:
   - type: web
     name: coachme-athlete-beta
     runtime: docker
-    dockerfilePath: ./beta/Dockerfile
-    dockerContext: .
+    branch: cursor/coachme-athlete-beta-f869
+    dockerfilePath: ./coachme-beta/beta/Dockerfile
+    dockerContext: ./coachme-beta
     healthCheckPath: /health
     envVars:
       - key: APP_ENV
@@ -16,16 +18,12 @@ services:
       - key: SESSION_SECRET
         generateValue: true
       - key: COACHME_REFS_DIR
-        value: /data/references
+        value: /tmp/coachme/references
       - key: COACHME_DATA_DIR
-        value: /data
+        value: /tmp/coachme
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
       - key: APP_ORIGIN
         sync: false
-    disk:
-      name: coachme-data
-      mountPath: /data
-      sizeGB: 2

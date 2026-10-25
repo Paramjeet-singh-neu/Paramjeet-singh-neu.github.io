@@ -40,7 +40,7 @@ Send those two values back. `python -m beta.publish_references` then uploads the
 
 ### 2. Render
 
-1. In Render, create a Blueprint from this repo and set the root to `coachme-beta` so it reads `render.yaml`. Until the pull request is merged, deploy branch `cursor/coachme-athlete-beta-f869`.
+1. In Render, create a Blueprint. Connect `https://github.com/Paramjeet-singh-neu/Paramjeet-singh-neu.github.io` and branch `cursor/coachme-athlete-beta-f869`. Render reads `/render.yaml` from that branch. Do not connect the WorkLog repo.
 2. Fill the secret environment variables:
    - `TWELVELABS_API_KEY`
    - `INVITE_CODES` (use `coachme-beta`, or a comma-separated list)
