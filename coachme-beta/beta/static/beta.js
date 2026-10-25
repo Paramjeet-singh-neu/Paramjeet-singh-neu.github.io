@@ -15,10 +15,15 @@ function show(section) {
   logout.hidden = section === gate;
 }
 
+function workerBase() {
+  return String(window.COACHME_WORKER || "").replace(/\/$/, "");
+}
+
 async function api(path, options) {
-  const response = await fetch(path, {
-    credentials: "same-origin",
-    ...options,
+  const base = workerBase();
+  const response = await fetch(base + path, {
+    ...(options || {}),
+    credentials: base ? "include" : "same-origin",
     headers: { ...(options && options.headers) },
   });
   const payload = await response.json().catch(() => ({}));
@@ -274,7 +279,10 @@ document.querySelector("#another").addEventListener("click", async () => {
 });
 
 async function restore() {
-  const health = await fetch("/health", { credentials: "same-origin" }).then((response) => response.json());
+  const base = workerBase();
+  const health = await fetch(base + "/health", {
+    credentials: base ? "include" : "same-origin",
+  }).then((response) => response.json());
   if (!health.ready) {
     document.querySelector("#upload-error").textContent = "The boxing reference library is not indexed on this server yet.";
     document.querySelector("#analyze").disabled = true;

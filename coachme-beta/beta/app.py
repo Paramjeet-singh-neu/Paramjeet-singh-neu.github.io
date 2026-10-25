@@ -21,12 +21,19 @@ from flask import Flask, jsonify, request, send_from_directory, session
 
 from beta.clips import MAX_BYTES, ClipRejected, probe_duration, validate_upload
 from beta.pipeline import FOCUSES, load_cache
+from beta.supabase_store import SupabaseCache, SupabaseStore
 
 log = logging.getLogger("coachme.beta")
 
 DAILY_LIMIT = 2
 ROOT = Path(__file__).resolve().parent
-REQUIRED_PRODUCTION = ("TWELVELABS_API_KEY", "INVITE_CODES", "SESSION_SECRET")
+REQUIRED_PRODUCTION = (
+    "TWELVELABS_API_KEY",
+    "INVITE_CODES",
+    "SESSION_SECRET",
+    "SUPABASE_URL",
+    "SUPABASE_SERVICE_ROLE_KEY",
+)
 
 
 def _now() -> datetime:
@@ -170,8 +177,9 @@ def public_error(exc: BaseException) -> str:
 
 def _job_payload(row) -> dict:
     report = None
-    if row["report_json"]:
-        report = json.loads(row["report_json"])
+    raw = row["report_json"]
+    if raw:
+        report = json.loads(raw) if isinstance(raw, str) else raw
     return {
         "id": row["id"],
         "focus": row["focus"],
@@ -212,17 +220,44 @@ def create_app(config: dict | None = None) -> Flask:
     upload_dir = Path(config.get("upload_dir") or data_dir / "uploads")
     upload_dir.mkdir(parents=True, exist_ok=True)
 
+    if "app_origin" in config:
+        app_origin = config.get("app_origin") or ""
+    else:
+        app_origin = os.environ.get("APP_ORIGIN", "")
+    app_origin = app_origin.rstrip("/")
+
+    if "public_worker_url" in config:
+        public_worker = config.get("public_worker_url") or ""
+    else:
+        public_worker = os.environ.get("PUBLIC_WORKER_URL", "")
+    public_worker = public_worker.rstrip("/")
+
+    supabase = config.get("supabase")
+    store = config.get("store")
+    if supabase is None and store is None and not testing:
+        supabase_url = os.environ.get("SUPABASE_URL", "").strip()
+        supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+        if supabase_url and supabase_key:
+            supabase = SupabaseStore(supabase_url, supabase_key)
+            store = supabase
+    if store is None:
+        store = Store(str(data_dir / "beta.db"))
+
+    same_site = "None" if app_origin else "Lax"
+    secure_cookie = bool(app_origin) or environment == "production"
     app.config.update(
         SECRET_KEY=secret,
         SESSION_COOKIE_NAME="coachme_session",
         SESSION_COOKIE_HTTPONLY=True,
-        SESSION_COOKIE_SAMESITE="Lax",
-        SESSION_COOKIE_SECURE=environment == "production",
+        SESSION_COOKIE_SAMESITE=same_site,
+        SESSION_COOKIE_SECURE=secure_cookie,
         PERMANENT_SESSION_LIFETIME=timedelta(days=14),
         MAX_CONTENT_LENGTH=int(config.get("max_bytes", MAX_BYTES)) + (1024 * 1024),
         JSON_SORT_KEYS=False,
     )
-    app.config["STORE"] = config.get("store") or Store(str(data_dir / "beta.db"))
+    app.config["STORE"] = store
+    app.config["SUPABASE"] = supabase
+    app.config["CACHE_BACKEND"] = SupabaseCache(supabase) if supabase is not None else None
     app.config["CACHE_PATH"] = cache_path
     app.config["REFS_DIR"] = refs_dir
     app.config["UPLOAD_DIR"] = str(upload_dir)
@@ -232,6 +267,26 @@ def create_app(config: dict | None = None) -> Flask:
     app.config["INLINE_JOBS"] = bool(config.get("inline_jobs", testing))
     app.config["INDEX_STATUS"] = {"status": "starting", "count": 0}
     app.config["ENVIRONMENT"] = environment
+    app.config["APP_ORIGIN"] = app_origin
+    app.config["PUBLIC_WORKER_URL"] = public_worker
+
+    @app.before_request
+    def cors_preflight():
+        if request.method == "OPTIONS" and app.config["APP_ORIGIN"]:
+            return app.response_class("", status=204)
+        return None
+
+    @app.after_request
+    def cors_headers(response):
+        allowed = app.config["APP_ORIGIN"]
+        origin = request.headers.get("Origin")
+        if allowed and origin == allowed:
+            response.headers["Access-Control-Allow-Origin"] = allowed
+            response.headers["Access-Control-Allow-Credentials"] = "true"
+            response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+            response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+            response.headers["Vary"] = "Origin"
+        return response
 
     @app.errorhandler(413)
     def too_large(_error):
@@ -239,7 +294,7 @@ def create_app(config: dict | None = None) -> Flask:
 
     @app.get("/health")
     def health():
-        cache = load_cache(app.config["CACHE_PATH"])
+        cache = _library_cache(app)
         status = app.config["INDEX_STATUS"]
         return jsonify(
             status="ok",
@@ -248,6 +303,13 @@ def create_app(config: dict | None = None) -> Flask:
             index_status=status.get("status"),
             ready=bool(cache.get("references")),
         )
+
+    @app.get("/config.js")
+    def config_script():
+        body = "window.COACHME_WORKER=" + json.dumps(app.config["PUBLIC_WORKER_URL"]) + ";\n"
+        response = app.response_class(body, mimetype="application/javascript")
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.get("/")
     def index():
@@ -313,7 +375,7 @@ def create_app(config: dict | None = None) -> Flask:
             incoming.unlink(missing_ok=True)
             return jsonify(error=str(exc)), 400
 
-        cache = load_cache(app.config["CACHE_PATH"])
+        cache = _library_cache(app)
         if not cache.get("references"):
             incoming.unlink(missing_ok=True)
             return jsonify(error="The boxing reference library is not indexed on this server yet."), 503
@@ -321,12 +383,26 @@ def create_app(config: dict | None = None) -> Flask:
         job_id = store.create_job(code, focus, filename)
         destination = Path(app.config["UPLOAD_DIR"]) / f"{job_id}{ext}"
         incoming.rename(destination)
+        remote_name = None
+        supabase = app.config.get("SUPABASE")
+        if supabase is not None:
+            remote_name = f"{job_id}{ext}"
+            content_type = "video/quicktime" if ext == ".mov" else "video/mp4"
+            try:
+                supabase.upload_object("uploads", remote_name, destination.read_bytes(), content_type)
+            except Exception:
+                log.exception("Could not store athlete clip for job %s", job_id)
+                store.delete_job(job_id)
+                destination.unlink(missing_ok=True)
+                return jsonify(error="The clip could not be stored."), 502
 
         if app.config["INLINE_JOBS"]:
-            _run_job(app, job_id, str(destination))
+            _run_job(app, job_id, str(destination), remote_name)
         else:
             threading.Thread(
-                target=_run_job, args=(app, job_id, str(destination)), daemon=True
+                target=_run_job,
+                args=(app, job_id, str(destination), remote_name),
+                daemon=True,
             ).start()
         row = store.get_job(job_id)
         return jsonify(_job_payload(row)), 202
@@ -394,7 +470,18 @@ def _pipeline_for(app: Flask):
 
     class _Bound:
         def analyze(self, path, focus, on_stage=None):
-            return real.analyze(path, focus, app.config["CACHE_PATH"], client, on_stage=on_stage)
+            loaded = None
+            backend = app.config.get("CACHE_BACKEND")
+            if backend is not None:
+                loaded = backend.load()
+            return real.analyze(
+                path,
+                focus,
+                app.config["CACHE_PATH"],
+                client,
+                on_stage=on_stage,
+                cache=loaded,
+            )
 
         def delete_remote(self, internal):
             real.delete_remote_video(client, internal)
@@ -402,7 +489,14 @@ def _pipeline_for(app: Flask):
     return _Bound()
 
 
-def _run_job(app: Flask, job_id: str, path: str) -> None:
+def _library_cache(app: Flask) -> dict:
+    backend = app.config.get("CACHE_BACKEND")
+    if backend is not None:
+        return backend.load()
+    return load_cache(app.config["CACHE_PATH"])
+
+
+def _run_job(app: Flask, job_id: str, path: str, remote_name: str | None = None) -> None:
     store = app.config["STORE"]
     internal = None
     pipeline = _pipeline_for(app)
@@ -441,6 +535,12 @@ def _run_job(app: Flask, job_id: str, path: str) -> None:
             os_unlink(path)
         except OSError:
             log.exception("Could not delete local clip %s", path)
+        supabase = app.config.get("SUPABASE")
+        if supabase is not None and remote_name:
+            try:
+                supabase.delete_object("uploads", remote_name)
+            except Exception:
+                log.exception("Could not delete stored athlete clip for job %s", job_id)
         if internal:
             try:
                 pipeline.delete_remote(internal)
@@ -453,6 +553,10 @@ def os_unlink(path: str) -> None:
 
 
 def _start_index(app: Flask) -> None:
+    if app.config.get("CACHE_BACKEND") is not None:
+        threading.Thread(target=_index_remote_library, args=(app,), name="coachme-reference-index", daemon=True).start()
+        return
+
     cache = load_cache(app.config["CACHE_PATH"])
     if cache.get("references"):
         app.config["INDEX_STATUS"] = {"status": "cached", "count": len(cache["references"])}
@@ -472,6 +576,45 @@ def _start_index(app: Flask) -> None:
         log.info("Reference index %s", status)
 
     threading.Thread(target=run, name="coachme-reference-index", daemon=True).start()
+
+
+def _index_remote_library(app: Flask) -> None:
+    from beta.pipeline import file_sha256, index_references, list_reference_videos, make_client
+
+    supabase = app.config["SUPABASE"]
+    backend = app.config["CACHE_BACKEND"]
+    dest = Path(app.config["REFS_DIR"])
+    try:
+        supabase.materialize_references(dest)
+        cache = backend.load()
+    except Exception as exc:
+        log.exception("Reference library sync failed")
+        app.config["INDEX_STATUS"] = {"status": "error", "reason": str(exc), "count": 0}
+        return
+
+    videos = list_reference_videos(dest)
+    known = {item.get("sha256") for item in cache.get("references") or []}
+    pending = [path for path in videos if file_sha256(path) not in known]
+    if not cache.get("references") and not videos:
+        app.config["INDEX_STATUS"] = {"status": "skipped", "reason": "no reference videos", "count": 0}
+        return
+    if not pending:
+        app.config["INDEX_STATUS"] = {"status": "cached", "count": len(cache.get("references") or [])}
+        return
+
+    factory = app.config["CLIENT_FACTORY"] or make_client
+    try:
+        client = factory()
+        updated = index_references(dest, app.config["CACHE_PATH"], client, cache_backend=backend)
+    except Exception as exc:
+        log.exception("Reference index failed")
+        app.config["INDEX_STATUS"] = {"status": "error", "reason": str(exc), "count": 0}
+        return
+    app.config["INDEX_STATUS"] = {
+        "status": "indexed",
+        "count": len(updated.get("references") or []),
+        "errors": updated.get("errors") or [],
+    }
 
 
 def feedback_count(store: Store, job_id: str) -> int:

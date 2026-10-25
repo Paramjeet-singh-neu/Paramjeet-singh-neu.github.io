@@ -19,6 +19,12 @@ services:
         value: /data/references
       - key: COACHME_DATA_DIR
         value: /data
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: APP_ORIGIN
+        sync: false
     disk:
       name: coachme-data
       mountPath: /data

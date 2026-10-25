@@ -195,6 +195,27 @@ class PipelineTests(unittest.TestCase):
             self.assertTrue(any("CLAIM 1:" in prompt for prompt in client.prompts))
             self.assertNotIn("video_id", report)
 
+    def test_analyze_uses_an_explicit_cache_when_the_json_file_is_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            athlete = Path(tmp) / "my_jab.mp4"
+            athlete.write_bytes(b"athlete")
+            missing = Path(tmp) / "missing.json"
+            cache = {
+                "sport": "boxing",
+                "index_id": "idx-boxing",
+                "references": [
+                    {
+                        "filename": "pro_jab.mp4",
+                        "sha256": "abc",
+                        "embedding": [1.0] + [0.0] * 511,
+                    }
+                ],
+            }
+            result = analyze(athlete, "jab", missing, FakeClient(), cache=cache)
+            self.assertFalse(missing.exists())
+            self.assertEqual(result["report"]["references"][0]["filename"], "pro_jab.mp4")
+            self.assertNotIn("video_id", result["report"])
+
     def test_newer_sdk_analyze_falls_back_to_the_clip_file(self):
         class NewerSDK:
             def analyze(self, *args, **kwargs):

@@ -70,6 +70,19 @@ def save_cache(cache_path: str | os.PathLike, cache: dict) -> None:
     temporary.replace(path)
 
 
+class JsonCache:
+    """Reference cache stored as one JSON file."""
+
+    def __init__(self, path: str | os.PathLike):
+        self.path = path
+
+    def load(self) -> dict:
+        return load_cache(self.path)
+
+    def save(self, cache: dict) -> None:
+        save_cache(self.path, cache)
+
+
 def list_reference_videos(refs_dir: str | os.PathLike) -> list[str]:
     root = Path(refs_dir)
     if not root.is_dir():
@@ -205,10 +218,19 @@ def _embed(client, path: str) -> list[float]:
     return vector
 
 
-def index_references(refs_dir: str | os.PathLike, cache_path: str | os.PathLike, client) -> dict:
+def index_references(
+    refs_dir: str | os.PathLike,
+    cache_path: str | os.PathLike,
+    client,
+    *,
+    cache_backend=None,
+) -> dict:
     """Upload each reference once. Files already in the cache are skipped."""
-    cache = load_cache(cache_path)
+    backend = cache_backend or JsonCache(cache_path)
+    cache = backend.load()
     cache["sport"] = SPORT
+    cache.setdefault("index_id", None)
+    cache.setdefault("references", [])
     known = {item["sha256"] for item in cache["references"] if item.get("sha256")}
     videos = list_reference_videos(refs_dir)
     if not videos and not cache["references"]:
@@ -244,10 +266,10 @@ def index_references(refs_dir: str | os.PathLike, cache_path: str | os.PathLike,
             }
         )
         known.add(digest)
-        save_cache(cache_path, cache)
+        backend.save(cache)
 
     cache["errors"] = errors
-    save_cache(cache_path, cache)
+    backend.save(cache)
     return cache
 
 
@@ -369,11 +391,20 @@ def _coachcheck_report(validation: dict) -> dict:
     }
 
 
-def analyze(athlete_path: str | os.PathLike, focus: str, cache_path: str | os.PathLike, client, on_stage=None) -> dict:
+def analyze(
+    athlete_path: str | os.PathLike,
+    focus: str,
+    cache_path: str | os.PathLike,
+    client,
+    on_stage=None,
+    *,
+    cache=None,
+) -> dict:
     """Embed one athlete clip, coach it, and return a JSON report.
 
     The returned `report` is what the athlete sees. `internal` is only for
-    deleting the uploaded clip after the report is stored.
+    deleting the uploaded clip after the report is stored. Pass `cache` to
+    read the library from Supabase instead of the JSON file.
     """
     if focus not in FOCUSES:
         raise PipelineError("Focus must be jab, guard, or footwork")
@@ -381,7 +412,14 @@ def analyze(athlete_path: str | os.PathLike, focus: str, cache_path: str | os.Pa
     if not os.path.isfile(path):
         raise PipelineError("Athlete clip not found")
 
-    cache = load_cache(cache_path)
+    if cache is None:
+        cache = load_cache(cache_path)
+    else:
+        cache = {
+            "sport": cache.get("sport", SPORT),
+            "index_id": cache.get("index_id"),
+            "references": list(cache.get("references") or []),
+        }
     references = [item for item in cache.get("references", []) if item.get("embedding")]
     if not references:
         raise LibraryNotReady("The boxing reference library is not indexed yet")

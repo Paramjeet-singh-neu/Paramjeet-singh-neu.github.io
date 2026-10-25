@@ -135,6 +135,8 @@ class AppTests(unittest.TestCase):
         with self.client.get("/") as page:
             self.assertEqual(page.status_code, 200)
             self.assertIn(b"Your clip", page.data)
+            self.assertIn(b'src="/config.js"', page.data)
+            self.assertLess(page.data.find(b"/config.js"), page.data.find(b"/static/beta.js"))
             self.assertNotIn(b"Sample session", page.data)
         with self.client.get("/static/beta.css") as css:
             self.assertEqual(css.status_code, 200)
@@ -264,15 +266,148 @@ class AppTests(unittest.TestCase):
 
     def test_production_refuses_to_boot_without_server_settings(self):
         saved = {}
-        for key in ("TWELVELABS_API_KEY", "INVITE_CODES", "SESSION_SECRET"):
+        for key in (
+            "TWELVELABS_API_KEY",
+            "INVITE_CODES",
+            "SESSION_SECRET",
+            "SUPABASE_URL",
+            "SUPABASE_SERVICE_ROLE_KEY",
+        ):
             saved[key] = os.environ.pop(key, None)
         try:
-            with self.assertRaises(RuntimeError):
+            with self.assertRaises(RuntimeError) as caught:
                 create_app({"environment": "production", "testing": False, "index_on_startup": False})
+            self.assertIn("SUPABASE_URL", str(caught.exception))
         finally:
             for key, value in saved.items():
                 if value is not None:
                     os.environ[key] = value
+
+    def test_config_script_and_cors(self):
+        script = self.client.get("/config.js")
+        self.assertEqual(script.status_code, 200)
+        self.assertEqual(script.mimetype, "application/javascript")
+        self.assertEqual(script.data, b'window.COACHME_WORKER="";\n')
+        self.assertIn("no-store", script.headers["Cache-Control"])
+
+        app = create_app(
+            {
+                "testing": True,
+                "secret": "test-secret",
+                "data_dir": self.data / "cors",
+                "cache_path": self.data / "reference_cache.json",
+                "upload_dir": self.data / "cors-uploads",
+                "inline_jobs": True,
+                "index_on_startup": False,
+                "app_origin": "https://coachme.example",
+                "public_worker_url": "https://worker.example/",
+            }
+        )
+        self.assertEqual(app.config["SESSION_COOKIE_SAMESITE"], "None")
+        self.assertTrue(app.config["SESSION_COOKIE_SECURE"])
+        client = app.test_client()
+        body = client.get("/config.js")
+        self.assertEqual(body.data, b'window.COACHME_WORKER="https://worker.example";\n')
+        allowed = client.get("/health", headers={"Origin": "https://coachme.example"})
+        self.assertEqual(allowed.headers["Access-Control-Allow-Origin"], "https://coachme.example")
+        self.assertEqual(allowed.headers["Access-Control-Allow-Credentials"], "true")
+        self.assertEqual(allowed.headers["Vary"], "Origin")
+        blocked = client.get("/health", headers={"Origin": "https://evil.example"})
+        self.assertNotIn("Access-Control-Allow-Origin", blocked.headers)
+        preflight = client.open("/api/invite", method="OPTIONS", headers={"Origin": "https://coachme.example"})
+        self.assertEqual(preflight.status_code, 204)
+        self.assertEqual(preflight.headers["Access-Control-Allow-Origin"], "https://coachme.example")
+
+    def test_supabase_copy_is_deleted_with_the_local_clip(self):
+        remote = _RemoteLibrary()
+        app = create_app(
+            {
+                "testing": True,
+                "secret": "test-secret",
+                "data_dir": self.data / "remote",
+                "cache_path": self.data / "missing-cache.json",
+                "upload_dir": self.data / "remote-uploads",
+                "pipeline": self.pipeline,
+                "inline_jobs": True,
+                "index_on_startup": False,
+                "supabase": remote,
+            }
+        )
+        client = app.test_client()
+        self.login(client)
+        with open(self.short, "rb") as handle:
+            saved = client.post(
+                "/api/analyze",
+                data={"focus": "jab", "clip": (handle, "short.mp4")},
+            )
+        self.assertEqual(saved.status_code, 202, saved.data)
+        self.assertEqual(remote.uploads[0][0], "uploads")
+        self.assertTrue(remote.uploads[0][1].endswith(".mp4"))
+        self.assertEqual(remote.uploads[0][3], "video/mp4")
+        self.assertEqual(remote.deleted, [("uploads", remote.uploads[0][1])])
+        self.assertEqual(list(Path(app.config["UPLOAD_DIR"]).glob("*")), [])
+
+        remote.fail_upload = True
+        with open(self.short, "rb") as handle:
+            rejected = client.post(
+                "/api/analyze",
+                data={"focus": "jab", "clip": (handle, "short.mp4")},
+            )
+        self.assertEqual(rejected.status_code, 502)
+        self.assertEqual(client.get("/api/me").get_json()["remaining"], 1)
+        self.assertEqual(len(self.pipeline.paths), 1)
+
+    def test_startup_uses_the_supabase_library_when_the_json_file_is_missing(self):
+        remote = _RemoteLibrary()
+        app = create_app(
+            {
+                "testing": False,
+                "index_on_startup": True,
+                "secret": "test-secret",
+                "data_dir": self.data / "remote-boot",
+                "cache_path": self.data / "absent.json",
+                "refs_dir": self.data / "no-local-refs",
+                "environment": "development",
+                "supabase": remote,
+            }
+        )
+        deadline = time.time() + 5
+        while time.time() < deadline and app.config["INDEX_STATUS"]["status"] == "starting":
+            time.sleep(0.05)
+        self.assertEqual(app.config["INDEX_STATUS"]["status"], "cached")
+        self.assertEqual(app.config["INDEX_STATUS"]["count"], 1)
+        health = app.test_client().get("/health")
+        self.assertTrue(health.get_json()["ready"])
+        self.assertEqual(health.get_json()["references"], 1)
+
+
+class _RemoteLibrary:
+    def __init__(self):
+        self.uploads = []
+        self.deleted = []
+        self.fail_upload = False
+        self.cache = {
+            "sport": "boxing",
+            "index_id": "idx",
+            "references": [{"filename": "pro_jab.mp4", "sha256": "abc", "embedding": [1.0, 0.0]}],
+        }
+
+    def load_reference_cache(self):
+        return self.cache
+
+    def save_reference_cache(self, cache):
+        self.cache = cache
+
+    def upload_object(self, bucket, name, data, content_type="application/octet-stream"):
+        if self.fail_upload:
+            raise RuntimeError("storage down")
+        self.uploads.append((bucket, name, data, content_type))
+
+    def delete_object(self, bucket, name):
+        self.deleted.append((bucket, name))
+
+    def materialize_references(self, dest):
+        return 0
 
 
 if __name__ == "__main__":

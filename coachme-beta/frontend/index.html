@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CoachMe — Your clip</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,520;9..144,640&family=Outfit:wght@380;520;640&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/beta.css" />
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="mark">CoachMe</p>
+      <p class="eyebrow">Athlete beta · boxing</p>
+    </div>
+    <button type="button" id="logout" class="text-button" hidden>Leave</button>
+  </header>
+
+  <main>
+    <section id="gate" class="panel">
+      <p class="kicker">Invite</p>
+      <h1>Bring one round. Leave with a report.</h1>
+      <p class="lede">Upload a short boxing clip. CoachMe scores it against a shared pro library, writes the coaching, and checks that coaching against what is actually in your clip.</p>
+      <form id="invite-form">
+        <label for="code">Invite code</label>
+        <input id="code" name="code" autocomplete="off" required />
+        <button type="submit">Continue</button>
+        <p id="invite-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="upload" class="panel" hidden>
+      <p class="kicker">Your clip</p>
+      <h1>One clip, one focus.</h1>
+      <p class="quota" id="quota"></p>
+      <form id="upload-form">
+        <fieldset>
+          <legend>Focus</legend>
+          <div class="focuses">
+            <label><input type="radio" name="focus" value="jab" checked /> Jab</label>
+            <label><input type="radio" name="focus" value="guard" /> Guard</label>
+            <label><input type="radio" name="focus" value="footwork" /> Footwork</label>
+          </div>
+        </fieldset>
+        <label for="clip">Clip</label>
+        <input id="clip" name="clip" type="file" accept="video/mp4,video/quicktime,.mp4,.mov" required />
+        <p class="hint">mp4 or mov · 20 seconds · 50 MB · 2 analyses on this invite today</p>
+        <button type="submit" id="analyze">Get my report</button>
+        <p id="upload-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="status" class="panel" hidden>
+      <p class="kicker">Your clip</p>
+      <h1 id="status-title">Reading the clip</h1>
+      <ol class="stages" id="stages">
+        <li data-stage="indexing">Indexing your clip</li>
+        <li data-stage="embedding">Comparing it to the pro library</li>
+        <li data-stage="coaching">Writing the coaching report</li>
+        <li data-stage="coachcheck">Checking the coaching against the clip</li>
+      </ol>
+      <p id="status-error" class="error" role="alert"></p>
+    </section>
+
+    <section id="report" hidden>
+      <div class="report-head">
+        <div>
+          <p class="kicker">Your clip</p>
+          <h1 id="report-name">Clip</h1>
+          <p class="lede" id="report-focus"></p>
+        </div>
+        <div class="score-block">
+          <p class="score-label">Similarity</p>
+          <p class="score" id="similarity">—</p>
+        </div>
+      </div>
+
+      <section class="panel">
+        <h2>Pro library</h2>
+        <ul id="references" class="refs"></ul>
+      </section>
+
+      <section class="split">
+        <article class="panel">
+          <h2>Technique score</h2>
+          <p class="technique" id="technique">—</p>
+        </article>
+        <article class="panel">
+          <h2>CoachCheck</h2>
+          <p class="technique" id="grounding">—</p>
+          <p class="hint" id="grounding-note"></p>
+        </article>
+      </section>
+
+      <section class="split">
+        <article class="panel">
+          <h2>What you're doing well</h2>
+          <ul id="strengths" class="notes"></ul>
+        </article>
+        <article class="panel">
+          <h2>What needs work</h2>
+          <ul id="fixes" class="notes"></ul>
+        </article>
+      </section>
+
+      <section class="panel">
+        <h2>Drills</h2>
+        <ol id="drills" class="drills"></ol>
+      </section>
+
+      <section class="panel">
+        <h2>Claims</h2>
+        <ul id="claims" class="claims"></ul>
+      </section>
+
+      <section class="panel" id="feedback-panel">
+        <h2>How was this report?</h2>
+        <form id="feedback-form">
+          <div class="ratings" id="ratings">
+            <button type="button" data-rating="1">1</button>
+            <button type="button" data-rating="2">2</button>
+            <button type="button" data-rating="3">3</button>
+            <button type="button" data-rating="4">4</button>
+            <button type="button" data-rating="5">5</button>
+          </div>
+          <label for="comment">Comment</label>
+          <textarea id="comment" maxlength="2000" rows="4" placeholder="What should the next version change?"></textarea>
+          <button type="submit">Send feedback</button>
+          <p id="feedback-note" class="hint" role="status"></p>
+        </form>
+      </section>
+
+      <p class="again"><button type="button" id="another" class="text-button">Analyze another clip</button></p>
+    </section>
+  </main>
+  <noscript><p class="panel">CoachMe needs JavaScript to upload a clip and show the report.</p></noscript>
+  <script src="/config.js"></script>
+  <script src="/static/beta.js"></script>
+</body>
+</html>
