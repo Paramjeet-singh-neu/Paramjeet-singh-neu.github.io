@@ -74,6 +74,7 @@ class _Indexes:
 
     def create(self, index_name, models):
         self.owner._index_id = "idx-boxing"
+        self.owner.created_models = models
         return Bag(id=self.owner._index_id)
 
     def delete(self, index_id, video_id):
@@ -149,6 +150,10 @@ class PipelineTests(unittest.TestCase):
             again = index_references(refs, cache, client)
             self.assertEqual(len(again["references"]), 2)
             self.assertEqual(len(client.uploads), 2)
+            self.assertEqual(
+                [model.model_name for model in client.created_models],
+                ["marengo3.0"],
+            )
             self.assertEqual(ensure_reference_index(refs, cache, lambda: client)["status"], "cached")
 
     def test_ensure_index_skips_when_the_library_is_missing(self):
@@ -232,6 +237,22 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(result.data, "from-file")
             self.assertEqual(client.kwargs["model_name"], "pegasus1.5")
             self.assertEqual(client.kwargs["video"]["type"], "base64_string")
+
+    def test_sunset_pegasus_falls_back_to_the_clip_file(self):
+        class SunsetSDK:
+            def analyze(self, *args, **kwargs):
+                if "video_id" in kwargs:
+                    raise RuntimeError("pegasus1.2 has been sunset")
+                self.kwargs = kwargs
+                return Bag(data="from-file")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            clip = Path(tmp) / "clip.mp4"
+            clip.write_bytes(b"frames")
+            client = SunsetSDK()
+            result = _PegasusClient(client, str(clip)).analyze(prompt="watch the jab", video_id="vid")
+            self.assertEqual(result.data, "from-file")
+            self.assertEqual(client.kwargs["model_name"], "pegasus1.5")
 
 
 if __name__ == "__main__":

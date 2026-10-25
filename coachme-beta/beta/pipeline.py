@@ -142,6 +142,12 @@ class _PegasusClient:
             result = self._client.analyze(video_id=video_id, prompt=prompt)
         except TypeError:
             result = self._analyze_file(prompt)
+        except Exception as exc:
+            text = str(exc).lower()
+            if "pegasus" in text or "sunset" in text:
+                result = self._analyze_file(prompt)
+            else:
+                raise
         return _text_result(result)
 
     def _analyze_file(self, prompt: str):
@@ -175,9 +181,6 @@ def _ensure_index(client) -> str:
         models=[
             IndexesCreateRequestModelsItem(
                 model_name="marengo3.0", model_options=["visual", "audio"]
-            ),
-            IndexesCreateRequestModelsItem(
-                model_name="pegasus1.2", model_options=["visual", "audio"]
             ),
         ],
     )
