@@ -1,0 +1,30 @@
+# Render reads this file from the repository root.
+# The Docker build context is coachme-beta, which contains beta/ and coachme/.
+services:
+  - type: web
+    name: coachme-athlete-beta
+    runtime: docker
+    plan: free
+    branch: cursor/coachme-athlete-beta-f869
+    dockerfilePath: ./coachme-beta/beta/Dockerfile
+    dockerContext: ./coachme-beta
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: TWELVELABS_API_KEY
+        sync: false
+      - key: INVITE_CODES
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: COACHME_REFS_DIR
+        value: /tmp/coachme/references
+      - key: COACHME_DATA_DIR
+        value: /tmp/coachme
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: APP_ORIGIN
+        sync: false
