@@ -29,6 +29,7 @@
         <button type="submit">Continue</button>
         <p id="invite-error" class="error" role="alert"></p>
       </form>
+      <p class="example-link"><button type="button" class="see-example text-button">See a finished report</button></p>
     </section>
 
     <section id="upload" class="panel" hidden>
@@ -50,6 +51,7 @@
         <button type="submit" id="analyze">Get my report</button>
         <p id="upload-error" class="error" role="alert"></p>
       </form>
+      <p class="example-link"><button type="button" class="see-example text-button">See a finished report</button></p>
     </section>
 
     <section id="status" class="panel" hidden>
@@ -65,9 +67,10 @@
     </section>
 
     <section id="report" hidden>
+      <p id="example-note" class="example-note" hidden>Stored example from a jab clip that was already analyzed. The jab score is 100% because this clip matches the jab reference.</p>
       <div class="report-head">
         <div>
-          <p class="kicker">Your clip</p>
+          <p class="kicker" id="report-kicker">Your clip</p>
           <h1 id="report-name">Clip</h1>
           <p class="lede" id="report-focus"></p>
         </div>

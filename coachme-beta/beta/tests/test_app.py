@@ -138,9 +138,30 @@ class AppTests(unittest.TestCase):
             self.assertIn(b'src="/config.js"', page.data)
             self.assertLess(page.data.find(b"/config.js"), page.data.find(b"/static/beta.js"))
             self.assertNotIn(b"Sample session", page.data)
+            self.assertIn(b"See a finished report", page.data)
         with self.client.get("/static/beta.css") as css:
             self.assertEqual(css.status_code, 200)
         self.assertEqual(self.client.get("/health").status_code, 200)
+
+    def test_example_report_is_public_and_does_not_use_a_daily_slot(self):
+        example = self.client.get("/api/example")
+        self.assertEqual(example.status_code, 200)
+        body = example.get_json()
+        self.assertTrue(body["example"])
+        self.assertEqual(body["id"], "example-jab")
+        self.assertEqual(body["status"], "done")
+        self.assertEqual(body["report"]["average_similarity"], 80.5)
+        self.assertEqual(body["report"]["technique_score"], 6.0)
+        self.assertEqual(body["report"]["references"][0]["similarity_pct"], 100.0)
+        self.assertEqual(body["report"]["coachcheck"]["grounding_score"], 100.0)
+        self.assertNotIn("video_id", json.dumps(body))
+        self.login()
+        self.assertEqual(self.client.get("/api/me").get_json()["remaining"], 2)
+        feedback = self.client.post(
+            "/api/jobs/example-jab/feedback",
+            json={"rating": 5, "comment": "clear"},
+        )
+        self.assertEqual(feedback.status_code, 404)
 
     def test_health_stays_up_when_supabase_cannot_be_read(self):
         class BrokenLibrary:

@@ -1,0 +1,98 @@
+{
+  "id": "example-jab",
+  "focus": "jab",
+  "filename": "my_jab.mp4",
+  "status": "done",
+  "stage": "done",
+  "error": null,
+  "example": true,
+  "created_at": "2026-10-25T20:15:05.423389+00:00",
+  "finished_at": "2026-10-25T20:16:23.203076+00:00",
+  "report": {
+    "athlete_filename": "my_jab.mp4",
+    "average_similarity": 80.5,
+    "coachcheck": {
+      "claims": [
+        {
+          "about": "stance",
+          "confidence": "high",
+          "is_grounded": true,
+          "original_claim": "Good initial stance with hands up and feet shoulder-width apart.",
+          "timestamp": "0:00",
+          "verification_response": "At 0:00, the man is in a boxing stance with his feet shoulder-width apart, knees slightly bent, and hands raised near his face in a defensive position. His body is angled slightly to the side, and he appears ready to move."
+        },
+        {
+          "about": "jab retraction",
+          "confidence": "high",
+          "is_grounded": true,
+          "original_claim": "Quick retraction of the jab, maintaining defensive posture.",
+          "timestamp": "0:02",
+          "verification_response": "At 0:02, the man retracts his jab quickly, pulling his hand back to his face while keeping his other hand up in a defensive position. The angle of his arm is sharp, and the movement is swift and controlled."
+        },
+        {
+          "about": "jab extension",
+          "confidence": "high",
+          "is_grounded": true,
+          "original_claim": "The jab lacks extension; extend the arm fully to maximize reach and power.",
+          "timestamp": "0:04",
+          "verification_response": "At 0:04, the man's jab is not fully extended; his arm is bent at the elbow, and the punch does not reach its full potential length."
+        },
+        {
+          "about": "head movement",
+          "confidence": "high",
+          "is_grounded": true,
+          "original_claim": "Head movement is minimal; incorporate more head movement to avoid counterattacks.",
+          "timestamp": "0:06",
+          "verification_response": "At 0:06, the man's head is slightly tilted downward and forward, with minimal lateral or rotational movement. His head remains relatively stable, maintaining a consistent angle throughout the frame."
+        }
+      ],
+      "corrections": [],
+      "grounding_score": 100.0,
+      "hallucinations_flagged": 0
+    },
+    "drills": [
+      "Shadow Boxing: Focus on extending the jab fully and retracting quickly.",
+      "Mirror Drill: Practice head movement while jabbing to improve evasion.",
+      "Speed Bag: Enhance hand speed and coordination with a speed bag."
+    ],
+    "fixes": [
+      {
+        "text": "The jab lacks extension; extend the arm fully to maximize reach and power.",
+        "timestamp": "0:04"
+      },
+      {
+        "text": "Head movement is minimal; incorporate more head movement to avoid counterattacks.",
+        "timestamp": "0:06"
+      }
+    ],
+    "focus": "jab",
+    "focus_label": "jab technique",
+    "label": "Your clip",
+    "references": [
+      {
+        "filename": "jab_reference.mp4",
+        "similarity_pct": 100.0
+      },
+      {
+        "filename": "guard_reference.mp4",
+        "similarity_pct": 71.4
+      },
+      {
+        "filename": "footwork_reference.mp4",
+        "similarity_pct": 70.0
+      }
+    ],
+    "sport": "boxing",
+    "strengths": [
+      {
+        "text": "Good initial stance with hands up and feet shoulder-width apart.",
+        "timestamp": "0:00"
+      },
+      {
+        "text": "Quick retraction of the jab, maintaining defensive posture.",
+        "timestamp": "0:02"
+      }
+    ],
+    "technique_score": 6.0
+  }
+}

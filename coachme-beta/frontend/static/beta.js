@@ -7,12 +7,14 @@ const logout = document.querySelector("#logout");
 let rating = 0;
 let pollTimer = 0;
 let activeJob = null;
+let authenticated = false;
+let viewingExample = false;
 
 function show(section) {
   for (const node of [gate, upload, statusPanel, report]) {
     node.hidden = node !== section;
   }
-  logout.hidden = section === gate;
+  logout.hidden = !authenticated || section === gate;
 }
 
 function workerBase() {
@@ -49,6 +51,7 @@ document.querySelector("#invite-form").addEventListener("submit", async (event) 
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code: document.querySelector("#code").value }),
     });
+    authenticated = true;
     setQuota(me.remaining, me.limit);
     await restore();
   } catch (err) {
@@ -56,9 +59,22 @@ document.querySelector("#invite-form").addEventListener("submit", async (event) 
   }
 });
 
+for (const button of document.querySelectorAll(".see-example")) {
+  button.addEventListener("click", async () => {
+    try {
+      renderReport(await api("/api/example"));
+    } catch (err) {
+      const visible = gate.hidden ? document.querySelector("#upload-error") : document.querySelector("#invite-error");
+      visible.textContent = err.message;
+    }
+  });
+}
+
 logout.addEventListener("click", async () => {
   await api("/api/logout", { method: "POST" });
   window.clearInterval(pollTimer);
+  authenticated = false;
+  viewingExample = false;
   show(gate);
 });
 
@@ -149,7 +165,14 @@ function noteList(node, notes) {
 
 function renderReport(job) {
   const data = job.report;
+  viewingExample = Boolean(job.example);
   show(report);
+  document.querySelector("#report-kicker").textContent = viewingExample ? "Example" : "Your clip";
+  document.querySelector("#example-note").hidden = !viewingExample;
+  document.querySelector("#feedback-panel").hidden = viewingExample;
+  document.querySelector("#another").textContent = viewingExample
+    ? (authenticated ? "Upload your own clip" : "Back")
+    : "Analyze another clip";
   document.querySelector("#report-name").textContent = data.athlete_filename || job.filename || "Your clip";
   document.querySelector("#report-focus").textContent = `Focus · ${data.focus_label || data.focus || job.focus}`;
   document.querySelector("#similarity").textContent = `${Number(data.average_similarity).toFixed(1)}%`;
@@ -271,9 +294,16 @@ document.querySelector("#feedback-form").addEventListener("submit", async (event
 });
 
 document.querySelector("#another").addEventListener("click", async () => {
+  const wasExample = viewingExample;
+  viewingExample = false;
+  if (wasExample && !authenticated) {
+    show(gate);
+    return;
+  }
   document.querySelector("#upload-form").reset();
   document.querySelector("#upload-error").textContent = "";
   const me = await api("/api/me");
+  authenticated = Boolean(me.authenticated);
   setQuota(me.remaining, me.limit);
   show(upload);
 });
@@ -297,7 +327,8 @@ async function restore() {
 
 api("/api/me")
   .then((me) => {
-    if (!me.authenticated) {
+    authenticated = Boolean(me.authenticated);
+    if (!authenticated) {
       show(gate);
       return;
     }

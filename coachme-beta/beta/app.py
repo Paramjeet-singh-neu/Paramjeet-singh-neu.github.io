@@ -175,6 +175,12 @@ def public_error(exc: BaseException) -> str:
     return text[:300]
 
 
+def example_job() -> dict:
+    payload = json.loads((ROOT / "sample_report.json").read_text())
+    payload["example"] = True
+    return payload
+
+
 def _job_payload(row) -> dict:
     report = None
     raw = row["report_json"]
@@ -325,6 +331,10 @@ def create_app(config: dict | None = None) -> Flask:
     @app.get("/")
     def index():
         return send_from_directory(app.template_folder, "index.html")
+
+    @app.get("/api/example")
+    def example():
+        return jsonify(example_job())
 
     @app.get("/api/me")
     def me():

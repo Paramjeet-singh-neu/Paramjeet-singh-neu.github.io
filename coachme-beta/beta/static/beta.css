@@ -181,6 +181,8 @@ button[type="submit"]:disabled { opacity: 0.55; cursor: wait; }
 .ratings button.selected { background: var(--ink); color: #14120e; }
 
 .again { text-align: center; margin: 8px 0 40px; }
+.example-link { margin: 18px 0 0; }
+.example-note { margin: 0 0 18px; color: var(--muted); line-height: 1.5; }
 
 @media (max-width: 720px) {
   .report-head, .split { grid-template-columns: 1fr; }
