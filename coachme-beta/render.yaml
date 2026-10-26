@@ -4,6 +4,7 @@ services:
   - type: web
     name: coachme-athlete-beta
     runtime: docker
+    plan: free
     branch: cursor/coachme-athlete-beta-f869
     dockerfilePath: ./coachme-beta/beta/Dockerfile
     dockerContext: ./coachme-beta
