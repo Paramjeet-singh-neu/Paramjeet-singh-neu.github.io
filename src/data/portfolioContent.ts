@@ -89,15 +89,36 @@ export const experience: CareerEntry[] = [
 
 export const projects: Project[] = [
   {
-    title: "CoachMe+",
+    title: "CiteDrift",
+    date: "Sep 2026",
+    featured: true,
+    description:
+      "Measures which sources Google's AI Overview cites for healthcare queries, and whether those citations stay put.",
+    details:
+      "Twelve queries on type 2 diabetes, hypertension, and pulmonary arterial hypertension, collected daily for Austin, TX. Across 12 runs and 1,082 citations, AI Overviews appeared on 141 of 144 attempts. Academic sources were 23.3% of clinician-phrased citations and none of the patient-phrased ones. YouTube was cited most often; professional medical societies never reached the top three.",
+    tech: ["Python", "SerpApi", "GitHub Actions"],
+    links: [
+      {
+        label: "Report",
+        url: "https://paramjeet-singh-neu.github.io/citedrift.html",
+      },
+      {
+        label: "GitHub",
+        url: "https://github.com/Paramjeet-singh-neu/citedrift",
+      },
+    ],
+    image: "",
+  },
+  {
+    title: "CoachMe",
     date: "Apr 2026",
     badge: "🏆 Grand Prize — Voxel51 × TwelveLabs Hackathon",
     featured: true,
     description:
-      "FiftyOne plugin that analyzes athletic technique through video using multimodal AI.",
+      "FiftyOne plugin that turns a video library into an AI sports coach.",
     details:
-      "Ingests training footage through FiftyOne's dataset pipeline. TwelveLabs Marengo 3.0 for video similarity, Pegasus 1.2 for timestamped coaching feedback. Frame-level annotations for form corrections and technique gaps. Presented at TwelveLabs webinar (May 2026); recognized at Northeastern MGEN Awards.",
-    tech: ["Python", "FiftyOne", "TwelveLabs API", "OpenAI", "Computer Vision"],
+      "Eight operators index reference technique, score a new clip, and return timestamped coaching. CoachCheck cross-verifies claims, and TechniqueSync lines up movement phases against a pro. Similarity uses 512-d Marengo 3.0 embeddings, not a text-search proxy. Built with Aatmaj Rajore.",
+    tech: ["Python", "FiftyOne", "TwelveLabs", "Computer Vision"],
     links: [
       { label: "GitHub", url: "https://github.com/Paramjeet-singh-neu/CoachMe" },
     ],
@@ -106,43 +127,208 @@ export const projects: Project[] = [
   {
     title: "ConNET",
     date: "Apr 2026",
-    badge: "🏆 1st Place — Cursor Hack-a-Sprint 2026 · Solo · 2.5 hrs",
+    badge: "🏆 1st Place — Cursor Hack-a-Sprint 2026",
     featured: true,
     description:
-      "End-to-end AI networking agent using Inkbox Email, Vault, and Phone.",
+      "Networking agent with its own inbox. It researches someone, writes the email, and remembers how the conversation went.",
     details:
-      "Outbound: researches contacts and sends personalized email from the agent's identity. Inbound: qualifies leads and briefs on high-value contacts. Agent-to-agent introductions between two AI agents. Memory stores contacts with warmth scores from sentiment analysis. Daily TTS phone briefing.",
-    tech: ["Python", "LangChain", "GPT-4o", "Inkbox SDK", "Flask", "React"],
+      "Outbound drafts stay under 300 characters. Inbound mail is classified as recruiter, founder, networking, agent, or spam. A second agent can introduce the two humans. Follow-ups depend on reply sentiment and stop after three attempts. The dashboard is a D3 graph colored by warmth.",
+    tech: ["Python", "LangChain", "GPT-4o", "Inkbox", "Flask", "React"],
     links: [
       { label: "GitHub", url: "https://github.com/Paramjeet-singh-neu/ConNET" },
     ],
     image: "/images/projects/connet.png",
   },
   {
-    title: "FinSight",
-    date: "Apr 2026",
+    title: "Cornerman",
+    date: "May 2026",
+    badge: "Cursor Boston × Hult Sports Hack 2026",
+    featured: true,
     description:
-      "7-actor Akka RAG system over SEC 10-K/10-Q filings with fault-tolerant agentic architecture.",
+      "A boxing tutor that asks one question instead of handing over the correction.",
     details:
-      "Ingests, indexes, and reasons over SEC filings using actor-model concurrency. CSYE7374 course project with Prof. Ozbek.",
-    tech: ["Akka", "Scala", "RAG", "Vector DBs", "LLMs"],
+      "The athlete states the intent, records a clip, and predicts the flag before the model speaks. GPT-4o vision cites one timestamp and is not allowed to state the fix. A separate call checks whether the next round actually transferred. The app reads a prebaked manifest, so the demo makes no live API calls.",
+    tech: ["Python", "GPT-4o", "OpenCV", "Streamlit"],
     links: [
       {
         label: "GitHub",
-        url: "https://github.com/Paramjeet-singh-neu",
+        url: "https://github.com/Paramjeet-singh-neu/Cornerman",
+      },
+    ],
+    image: "",
+  },
+  {
+    title: "FinSight",
+    date: "May 2026",
+    featured: true,
+    description:
+      "Distributed research assistant that answers questions over real SEC 10-K filings and cites the passage.",
+    details:
+      "Akka Typed actors ingest Apple, Microsoft, and JPMorgan filings from EDGAR, embed the chunks, and search ChromaDB. Session memory carries follow-up questions. Akka HTTP serves a terminal-style UI and a lab for supervision, behavior switching, and stream backpressure.",
+    tech: ["Java", "Akka", "ChromaDB", "OpenAI", "SEC EDGAR"],
+    links: [
+      {
+        label: "GitHub",
+        url: "https://github.com/Paramjeet-singh-neu/FinSight",
       },
     ],
     image: "/images/finsight.png",
+  },
+  {
+    title: "CertForge",
+    date: "Jun 2026",
+    badge: "Microsoft Agents League — Reasoning Agents",
+    featured: true,
+    description:
+      "Eight agents that plan a certification path, then argue about whether the learner is actually ready.",
+    details:
+      "A critic challenges the assessment with historical evidence. The predictor runs pass, borderline, and fail scenarios and can loop weak areas up to three times. Statistics stay in code so the numbers are not a model's guess. Every learner in the demo is synthetic.",
+    tech: ["Python", "Microsoft Foundry", "Multi-agent"],
+    links: [
+      {
+        label: "GitHub",
+        url: "https://github.com/Paramjeet-singh-neu/CertForge---Reasoning-Agents-Microsoft-Agents-League-",
+      },
+      { label: "Demo", url: "https://youtu.be/M6jq5Ae43qo" },
+    ],
+    image: "",
+  },
+  {
+    title: "War Room",
+    date: "Jun 2026",
+    description:
+      "Incident crew: logs, metrics, and deploys are investigated in parallel, then correlated into one root-cause call.",
+    details:
+      "Each specialist returns a structured finding and never sees the other sources. The commander ranks a hypothesis from timestamp overlap. A live mode can paste real logs and pull recent commits from the GitHub API.",
+    tech: ["Python", "GPT-4o", "asyncio"],
+    links: [
+      { label: "GitHub", url: "https://github.com/Paramjeet-singh-neu/war-room" },
+    ],
+    image: "",
+  },
+  {
+    title: "CoachMe+ Canvas",
+    date: "May 2026",
+    badge: "Generative UI Hackathon",
+    description:
+      "Coaching canvas where the score rings and drill timeline update from the same state the agent sees.",
+    details:
+      "A LangGraph tool analyzes a boxing clip with TwelveLabs and writes the result into shared agent state. CopilotKit renders that snapshot instead of parsing chat text. Built as a separate interface on the CoachMe idea.",
+    tech: ["TypeScript", "LangGraph", "CopilotKit", "TwelveLabs", "Gemini"],
+    links: [
+      {
+        label: "GitHub",
+        url: "https://github.com/Paramjeet-singh-neu/Generative-UI-Global-Hackathon-Agentic-Interfaces",
+      },
+    ],
+    image: "",
+  },
+  {
+    title: "QuickQuiz",
+    date: "2025 – Jun 2026",
+    description:
+      "Turns a lecture PDF into a quiz, then saves the run behind a login.",
+    details:
+      "A multi-agent pipeline still does the document read and question generation. FastAPI adds Ludwitt sign-in, credit-billed analysis, and stored quiz history. Offline mode skips the model.",
+    tech: ["Python", "FastAPI", "React", "LangChain"],
+    links: [
+      { label: "Live", url: "https://quick-quiz-seven-coral.vercel.app" },
+      {
+        label: "GitHub",
+        url: "https://github.com/Paramjeet-singh-neu/QuickQuiz",
+      },
+    ],
+    image: "/images/quickquiz.png",
+  },
+  {
+    title: "Helix",
+    date: "May 2026",
+    badge: "watsonx Orchestrate Hackathon",
+    description:
+      "IT helpdesk agent that searches a knowledge base before it opens a ticket.",
+    details:
+      "Ten common issues are scored for confidence. A ticket is created only when that score is low or the suggested fix fails. Priority is read from the way the request is worded, and the same user can ask for status later.",
+    tech: ["Python", "watsonx Orchestrate"],
+    links: [
+      {
+        label: "GitHub",
+        url: "https://github.com/Paramjeet-singh-neu/helix-watsonx-agent",
+      },
+    ],
+    image: "",
+  },
+  {
+    title: "JobCopilot",
+    date: "Jun 2026",
+    description:
+      "Paste a job description. Get a resume and cover letter written against it.",
+    details:
+      "The master resume lives in one profile file. Edits can be typed directly or described in a sentence for the model to apply. Gemini, Claude, or OpenAI can be swapped with an environment variable, and the key stays on the server.",
+    tech: ["JavaScript", "Next.js", "LLMs"],
+    links: [
+      { label: "Live", url: "https://job-copilot-six.vercel.app" },
+      {
+        label: "GitHub",
+        url: "https://github.com/Paramjeet-singh-neu/JobCopilot",
+      },
+    ],
+    image: "",
+  },
+  {
+    title: "WorkLog",
+    date: "May 2026",
+    description:
+      "Discord bot that turns shipped work, blockers, and review requests into a ranked feed.",
+    details:
+      "Members post with slash commands and stay in chat. Blockers are embedded and matched to people who listed those skills. Comments and kudos work from Discord and the web. A Monday digest summarizes the week.",
+    tech: ["Python", "Discord.py", "FastAPI", "Next.js", "pgvector"],
+    links: [
+      { label: "GitHub", url: "https://github.com/Paramjeet-singh-neu/WorkLog" },
+    ],
+    image: "",
+  },
+  {
+    title: "ShipVote",
+    date: "Jul 2026",
+    description:
+      "Cohort workspace for projects and tasks, plus a board that makes a weekly ship visible.",
+    details:
+      "Email accounts, projects, and a todo-to-done workflow are stored in Supabase. The board adds a commitment wall, kudos on shipped work, and a dock-your-ship flow for the weekly build.",
+    tech: ["React", "Supabase", "Vite"],
+    links: [
+      { label: "Live", url: "https://ship-vote-three.vercel.app" },
+      {
+        label: "GitHub",
+        url: "https://github.com/Paramjeet-singh-neu/ShipVote",
+      },
+    ],
+    image: "",
+  },
+  {
+    title: "Capability Replay",
+    date: "Sep 2026",
+    description:
+      "A computer-use agent learns a workflow once, then replays it with no model on the path.",
+    details:
+      "Discovery writes a typed capability. Later runs follow that contract. The practice target is a legacy screen whose element IDs change on every boot, with injected faults and a second tenant that does not match the first.",
+    tech: ["Python", "Playwright"],
+    links: [
+      {
+        label: "GitHub",
+        url: "https://github.com/Paramjeet-singh-neu/computer-use-capability-replay",
+      },
+    ],
+    image: "",
   },
   {
     title: "LockIn.AI",
     date: "Mar 2026",
     badge: "Frontiers GenAI Hackathon",
     description:
-      "AI productivity system that builds personalized deep-work schedules from behavioral signals.",
+      "A time coach that proposes deep-work blocks from calendar and habit signals.",
     details:
-      "Analyzes browser activity, calendar events, and interruptions to generate deep-work blocks.",
-    tech: ["Python", "LLMs", "Prompt Engineering", "APIs"],
+      "Onboarding captures role, goals, and chronotype. Optional calendar and screen-time signals feed a weekly schedule, and every suggestion waits for a person to approve it.",
+    tech: ["JavaScript", "LLMs"],
     links: [
       {
         label: "GitHub",
@@ -152,110 +338,107 @@ export const projects: Project[] = [
     image: "/images/projects/lockin.png",
   },
   {
-    title: "Text Encoding & Decoding Pipeline",
-    date: "Jan 2026",
+    title: "MBTA × Weather",
+    date: "May 2026",
+    badge: "PyData Boston",
     description:
-      "Java pipeline that tokenizes Project Gutenberg eBooks and performs bidirectional encoding with numeric IDs.",
+      "Notebook on how regularly MBTA trains are scheduled, set next to a year of Boston weather.",
     details:
-      "Modular design: file I/O, preprocessing, dictionary persistence, encoding logic. Disk-persistent vocabulary. Header/footer stripping and unknown-token handling.",
-    tech: ["Java"],
+      "Headway regularity is the coefficient of variation across seven rapid-transit routes. On the May 23, 2026 pull, Red was the least regular line and Blue improved the most from the day before. This is the published schedule, not live delays.",
+    tech: ["Python", "marimo", "MBTA API", "NOAA"],
     links: [
       {
         label: "GitHub",
-        url: "https://github.com/Paramjeet-singh-neu/text-encoder-decoder-JAVA-",
+        url: "https://github.com/Paramjeet-singh-neu/CursorBoston-PyDataDataScienceHack",
       },
     ],
-    image: "/images/projects/text-encoding.png",
+    image: "",
   },
   {
-    title: "IMDb Analytics & End-to-End BI Platform",
+    title: "IMDb Analytics",
     date: "Nov – Dec 2025",
     description:
-      "Medallion Architecture BI platform on 7 large IMDb datasets with dimensional modeling and dashboards.",
+      "Medallion warehouse over seven IMDb datasets, from raw files to a dashboard.",
     details:
-      "Bronze/Silver ETL in Databricks (PySpark/SQL) with row-level traceability. Gold layer in Snowflake with conformed dimensions, SCD2, and referential integrity. Source-to-Target Mapping, ISO-639 language mapping, surrogate keys. Power BI/Tableau dashboards for ratings, cast, regional releases, and episode metrics.",
-    tech: [
-      "Databricks",
-      "PySpark",
-      "Snowflake",
-      "Power BI",
-      "Tableau",
-      "Alteryx",
-      "ADF",
-      "ER/Studio",
-    ],
+      "Bronze and silver land in Databricks. The gold model in Snowflake uses conformed dimensions, SCD2, and surrogate keys, including an ISO-639 language map. Power BI and Tableau cover ratings, cast, regional releases, and episodes.",
+    tech: ["Databricks", "PySpark", "Snowflake", "Power BI", "Tableau"],
     links: [
-      {
-        label: "GitHub",
-        url: "https://github.com/Paramjeet-singh-neu/IMBD",
-      },
+      { label: "GitHub", url: "https://github.com/Paramjeet-singh-neu/IMBD" },
     ],
     image: "/images/imdb-analytics.png",
   },
   {
-    title: "LA Crime Analysis — End-to-End BI Platform",
-    date: "Nov 2025",
+    title: "Chicago & Dallas Food Inspections",
+    date: "Oct 2025",
     description:
-      "Medallion pipeline from raw LA crime ingestion to geospatial dashboards.",
+      "One warehouse for two cities' food-inspection files, including more than 2 million records.",
     details:
-      "Data profiling in Alteryx/Databricks (nulls, outliers, invalid geo-coords). Bronze/Silver pipelines with date/time and lat/long validation. Gold zone in Snowflake with conformed dimensions. Geospatial dashboards for crime hotspots and demographic patterns.",
-    tech: [
-      "Databricks",
-      "PySpark",
-      "Snowflake",
-      "Power BI",
-      "Tableau",
-      "Git",
-      "ADF",
-    ],
+      "The silver layer checks nulls, ZIP codes, and one violation row per inspection, with a cap on Dallas violations. Facts and dimensions cover facility, violation, location, and risk. Power BI reads the unified model.",
+    tech: ["Databricks", "PySpark", "Power BI", "Alteryx"],
     links: [
       {
-        label: "View on GitHub",
+        label: "GitHub",
+        url: "https://github.com/Paramjeet-singh-neu/Food-Inspections-DW-Project",
+      },
+    ],
+    image: "/images/projects/food-inspections.png",
+  },
+  {
+    title: "LA Crime Analysis",
+    date: "Nov 2025",
+    description:
+      "Pipeline from raw LA crime files to maps of where incidents cluster.",
+    details:
+      "Profiling flags nulls, outliers, and coordinates that cannot be mapped. Bronze and silver validate dates and lat/long. Snowflake holds the conformed gold model behind geospatial dashboards. Group project.",
+    tech: ["Databricks", "PySpark", "Snowflake", "Power BI", "Tableau"],
+    links: [
+      {
+        label: "GitHub",
         url: "https://github.com/prathushp/End-to-End-LA-Crime-Analytics_Group4",
       },
     ],
     image: "/images/projects/la-crime.png",
   },
   {
-    title: "Food Establishment Inspections — Chicago & Dallas",
-    date: "Oct 2025",
+    title: "SpecHunt",
+    date: "Oct – Dec 2024",
     description:
-      "Unified 2M+ food inspection records from two cities with full Medallion pipeline and validation.",
+      "Laptop and gadget comparison site with buying guides for students, gamers, and professionals.",
     details:
-      "Source-to-Target Mapping across differing schemas. Silver-layer validation: null checks, ZIP format, unique violation per inspection, Dallas violation cap. Dimensional schema: dim_facility, dim_violation, dim_location, dim_risk_category, fact_inspection. Unified Power BI dashboards.",
-    tech: ["Databricks", "PySpark", "Power BI", "Alteryx", "ER/Studio", "ADF"],
+      "Side-by-side specs, reviews, and search sit on a JavaScript front end backed by REST APIs for products, ratings, and login. Built with a four-person team.",
+    tech: ["JavaScript", "HTML", "CSS", "REST APIs"],
     links: [
       {
         label: "GitHub",
-        url: "https://github.com/Paramjeet-singh-neu/Food-Inspections-DW-Project/tree/Param",
+        url: "https://github.com/Paramjeet-singh-neu/SpecHunt",
       },
     ],
-    image: "/images/projects/food-inspections.png",
+    image: "/images/spechunt.png",
   },
   {
-    title: "QuickQuiz",
-    date: "Jul – Aug 2025",
+    title: "BigQuery Release Pulse",
+    date: "Jun 2026",
     description:
-      "Multi-agent system that converts lecture PDFs into interactive quizzes under $0.002 per interaction.",
+      "Reader for BigQuery release notes that can draft a post without blowing past 280 characters.",
     details:
-      "FAISS vector stores for context-aware retrieval. Agent flow: Document Processor → Content Analyzer → Quiz Generator. LLM calls capped at ≤2 per request via deterministic routing. Real-time LLM call tracking and cost estimation.",
-    tech: ["LangChain", "FAISS", "OpenAI API", "Streamlit", "Python"],
+      "A Flask parser splits each day's notes into features, changes, deprecations, and fixes. The composer offers short, standard, and hype templates, then opens Twitter's intent page. Results are cached for ten minutes.",
+    tech: ["Python", "Flask", "BeautifulSoup"],
     links: [
       {
         label: "GitHub",
-        url: "https://github.com/Paramjeet-singh-neu/QuickQuiz",
+        url: "https://github.com/Paramjeet-singh-neu/Paramjeet-event-talks-app",
       },
     ],
-    image: "/images/quickquiz.png",
+    image: "",
   },
   {
     title: "Food Delivery System",
     date: "Feb – Apr 2025",
     description:
-      "Normalized SQL schema with stored procedures, triggers, and UDFs for order workflows.",
+      "SQL Server schema for orders, with the workflow encoded in procedures, triggers, and functions.",
     details:
-      "Automates order workflows and review tracking in Microsoft SQL Server.",
-    tech: ["Microsoft SQL Server", "SQL", "Power BI"],
+      "The database tracks an order through to a review instead of leaving that path in application code.",
+    tech: ["SQL Server", "T-SQL", "Power BI"],
     links: [
       {
         label: "GitHub",
@@ -265,58 +448,20 @@ export const projects: Project[] = [
     image: "/images/projects/food-delivery.png",
   },
   {
-    title: "SpecHunt",
-    date: "Oct – Dec 2024",
+    title: "Text Encoding Pipeline",
+    date: "Jan 2026",
     description:
-      "Tech product review and comparison platform with curated buying guides.",
-    details: "Affiliate integration and REST-backed product comparisons.",
-    tech: ["React", "MongoDB", "SCSS", "JavaScript", "REST APIs"],
+      "Java pipeline that turns Project Gutenberg books into token IDs and back again.",
+    details:
+      "File reading, cleanup, and the vocabulary are separate steps. The dictionary is written to disk. Headers, footers, and unknown tokens are handled on the way in.",
+    tech: ["Java"],
     links: [
       {
         label: "GitHub",
-        url: "https://github.com/Paramjeet-singh-neu",
+        url: "https://github.com/Paramjeet-singh-neu/text-encoder-decoder-JAVA-",
       },
     ],
-    image: "/images/spechunt.png",
-  },
-  {
-    title: "Blood Bank Management Application",
-    date: "Nov – Dec 2024",
-    description:
-      "Java desktop app for donor registration, inventory tracking, and request processing.",
-    details:
-      "Desktop application built with NetBeans for blood bank operations.",
-    tech: ["Java", "NetBeans", "SQL", "DBMS"],
-    links: [
-      {
-        label: "View on GitHub",
-        url: "https://github.com/raghavendraprasath/blood-bank-management-system",
-      },
-    ],
-    image: "/images/projects/blood-bank.png",
-  },
-  {
-    title: "AI Chatbot with Web Data Integration",
-    date: "Jul – Aug 2024",
-    description:
-      "Enterprise chatbot combining GPT-4 with live web scraping for real-time, context-aware answers.",
-    details:
-      "API integrations for live data. Improved response accuracy by 40% over static chatbots at Acuvate.",
-    tech: [
-      "LangChain",
-      "GPT-4",
-      "Python",
-      "Azure Functions",
-      "Azure Blob Storage",
-      "Web Scraping",
-    ],
-    links: [
-      {
-        label: "GitHub",
-        url: "https://github.com/paramjeet5ingh",
-      },
-    ],
-    image: "/images/chatbot.png",
+    image: "/images/projects/text-encoding.png",
   },
 ];
 

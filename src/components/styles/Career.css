@@ -70,8 +70,8 @@
 }
 
 .career-bullets .metric,
-.carousel-category .metric,
-.carousel-tools .metric {
+.project-summary .metric,
+.project-details .metric {
   color: var(--accentColor);
   font-weight: 500;
 }
